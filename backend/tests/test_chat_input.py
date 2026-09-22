@@ -7,6 +7,7 @@ from app.main import (
     normalize_history,
     validate_chat_input,
 )
+from app.qa import upstream_error_message
 
 
 def test_validate_accepts_normal_input():
@@ -62,3 +63,16 @@ def test_normalize_history_handles_none_and_bad_items():
     assert normalize_history(None) == []
     out = normalize_history([{"role": "user", "content": 123}, "not-a-dict", {"role": "user", "content": None}])
     assert out == [{"role": "user", "content": "123"}]
+
+
+class UpstreamError(Exception):
+    def __init__(self, status_code):
+        self.status_code = status_code
+
+
+def test_upstream_error_message_is_actionable_without_exposing_details():
+    assert "OPENAI_API_KEY" in upstream_error_message(RuntimeError("未配置 OPENAI_API_KEY"))
+    assert "OPENAI_BASE_URL" in upstream_error_message(UpstreamError(401))
+    assert "部署区域" in upstream_error_message(UpstreamError(403))
+    assert "OPENAI_MODEL" in upstream_error_message(UpstreamError(404))
+    assert "限流" in upstream_error_message(UpstreamError(429))

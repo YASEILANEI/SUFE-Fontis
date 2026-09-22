@@ -19,6 +19,28 @@ MODEL = os.getenv("OPENAI_MODEL") or "deepseek-chat"
 _client: OpenAI | None = None
 
 
+def upstream_error_message(exc: Exception) -> str:
+    """把上游模型服务的异常转换成不泄露密钥的可操作提示。"""
+    if "OPENAI_API_KEY" in str(exc):
+        return "未配置 OPENAI_API_KEY，请在服务环境中填写模型服务密钥"
+    status = getattr(exc, "status_code", None)
+    if status == 401:
+        return "模型服务鉴权失败，请检查 OPENAI_BASE_URL 与 OPENAI_API_KEY 是否匹配"
+    if status == 403:
+        return "模型服务拒绝访问，请检查接口地址是否允许当前部署区域访问"
+    if status == 404:
+        return "模型或接口地址不存在，请检查 OPENAI_BASE_URL 与 OPENAI_MODEL"
+    if status == 429:
+        return "模型服务当前限流，请稍后重试"
+    if isinstance(exc, TimeoutError) or exc.__class__.__name__ in {
+        "APITimeoutError",
+        "ConnectTimeout",
+        "ReadTimeout",
+    }:
+        return "模型服务连接超时，请稍后重试"
+    return "模型服务暂时不可用，请检查接口配置后重试"
+
+
 def get_client() -> OpenAI:
     global _client
     if _client is None:

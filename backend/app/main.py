@@ -11,7 +11,14 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from .citations import compute_citations
-from .qa import build_retrieval_query, rerank_chunks, rewrite_query, sources_of, stream_answer
+from .qa import (
+    build_retrieval_query,
+    rerank_chunks,
+    rewrite_query,
+    sources_of,
+    stream_answer,
+    upstream_error_message,
+)
 from .search import Retriever
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -222,8 +229,8 @@ def chat(req: ChatRequest) -> StreamingResponse:
             for delta in stream_answer(chunks, question, history):
                 yield sse("delta", {"text": delta})
             yield sse("done", None)
-        except Exception:
+        except Exception as exc:
             logging.getLogger("uvicorn.error").exception("生成回答失败")
-            yield sse("error", {"message": "生成回答失败，请稍后重试"})
+            yield sse("error", {"message": upstream_error_message(exc)})
 
     return StreamingResponse(gen(), media_type="text/event-stream")

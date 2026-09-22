@@ -1401,6 +1401,8 @@ async function send(qOverride) {
           // 错误后不再把部分回答当完整消息提交（避免覆盖错误提示）
           streamDone = true;
           bubble.innerHTML = `<span class="error">${escapeHtml(d.message || "生成失败")}</span>`;
+          // 检索已成功时保留本次来源，便于用户判断是检索问题还是模型服务问题
+          appendSourceList(st.sources || []);
           appendFiles(s);
         }
       }
@@ -1436,6 +1438,7 @@ async function send(qOverride) {
       }
     } else {
       bubble.innerHTML = `<span class="error">网络错误：${escapeHtml(e.message)}</span>`;
+      appendSourceList(st.sources || []);
       appendFiles(s);
     }
   } finally {
