@@ -8,8 +8,8 @@ services:
     startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: OPENAI_BASE_URL
-        value: https://opencode.ai/zen/go/v1
+        sync: false
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
-        value: deepseek-v4-flash
+        sync: false

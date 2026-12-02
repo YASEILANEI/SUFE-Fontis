@@ -52,11 +52,11 @@ uvicorn app.main:app --port 8000
 1. 将本仓库 push 到 GitHub。
 2. 在 <https://render.com> 注册（GitHub 登录）→ **New → Blueprint** → 选择该仓库。
 3. Render 读取根目录 `render.yaml`（Blueprint），按 `runtime: python` 原生 buildpack 构建，无需 Dockerfile。
-4. 首次创建时在 **Service → Environment** 填写 opencode 的 `OPENAI_API_KEY`。`render.yaml` 已将 `OPENAI_BASE_URL=https://opencode.ai/zen/go/v1` 和 `OPENAI_MODEL=deepseek-v4-flash` 设为部署默认值。已有服务需确认 Blueprint 已同步这两个变量；仅重新部署代码不代表已有环境变量已经更新。
+4. 创建 Blueprint 时一起填写 `OPENAI_BASE_URL=https://api.deepseek.com`、`OPENAI_MODEL=deepseek-flash` 和 DeepSeek 官方 `OPENAI_API_KEY`。已有服务在 **Service → Environment** 更新这三项，选择 **Save and deploy** 应用配置。Blueprint 为这三项设置 `sync: false`，同步时保留已有服务的值。
 5. **Apply** 后自动构建：构建期执行 `render.yaml` 的 `buildCommand` 跑完整 ingest（解析 → 分块 → 建 BM25 索引），启动命令读 `$PORT` 运行 uvicorn。
 6. 构建完成后访问 `https://<service-name>.onrender.com`。
 
-> 若页面提示“模型服务鉴权失败”，请检查三个变量是否来自同一服务商：DeepSeek 使用 `https://api.deepseek.com` + `deepseek-chat` + DeepSeek API key；opencode 使用 `https://opencode.ai/zen/go/v1` + `deepseek-v4-flash` + opencode key。只替换 API key 而保留另一服务商的地址或模型，会导致回答生成失败。
+> 页面提示“模型服务鉴权失败”时，请核对接口地址、模型和 API Key 是否匹配。切换到 opencode 时，使用 `https://opencode.ai/zen/go/v1`、`deepseek-v4-flash` 和 opencode API Key。
 
 > 排查生成失败时，以 Render 运行日志中的上游错误为准：核对接口地址、模型名及密钥是否匹配，并检查部署环境的网络连通性。单凭 403/404 不能确定是地域限制，本地成功也不代表部署环境已验证通过。免费层实例无流量会休眠，首次访问有冷启动延迟。索引在构建期生成并随部署快照保留（BM25），更新 `规章制度/` 下的文档后需重新 Deploy 才会重建索引。
 
